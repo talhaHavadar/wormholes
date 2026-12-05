@@ -1,0 +1,57 @@
+.IX Title "DH_INSTALLSYSTEMD 1"
+.TH DH_INSTALLSYSTEMD 1 2026-09-17 14.5 Debhelper
+.\" For nroff, turn off justification.  Always turn off hyphenation; it makes
+.\" way too many mistakes in technical documents.
+.if n .ad l
+.nh
+.SH NAME
+dh_installsystemd \- install systemd unit files
+.SH SYNOPSIS
+.IX Header "SYNOPSIS"
+\&\fBdh_installsystemd\fR [\fIdebhelper\ options\fR] [\fB\-\-restart\-after\-upgrade\fR] [\fB\-\-no\-stop\-on\-upgrade\fR] [\fB\-\-no\-enable\fR] [\fB\-\-no\-start\fR] [\fB\-\-name=\fR\fIname\fR] [\fIunit\ file\fR\ ...]
+.SH DESCRIPTION
+.IX Header "DESCRIPTION"
+\&\fBdh_installsystemd\fR is a debhelper program that is responsible for
+installing package maintainer supplied systemd unit files.
+.PP
+.Sp
+Furthermore, if no unit files are passed explicitly as command line
+arguments, \fBdh_installsystemd\fR will only act on unit files called
+\&\fIname\fR (rather than all unit files found in the package).
+.IP \fB\-\-restart\-after\-upgrade\fR 4
+.IX Item "--restart-after-upgrade"
+Do not stop the unit file until after the package upgrade has been completed.
+This is the default behaviour in compat 10.
+.Sp
+In earlier compat levels the default was to stop the unit file in the
+\&\fIprerm\fR, and start it again in the \fIpostinst\fR.
+.Sp
+This can be useful for daemons that should not have a possibly long
+downtime during upgrade. But you should make sure that the daemon will not
+get confused by the package being upgraded while it\*(Aqs running before using
+this option.
+.IP \fB\-\-no\-restart\-after\-upgrade\fR 4
+.IX Item "--no-restart-after-upgrade"
+Undo a previous \fB\-\-restart\-after\-upgrade\fR (or the default of compat
+10).  If no other options are given, this will cause the service to be
+stopped in the \fIprerm\fR script and started again in the \fIpostinst\fR
+script.
+.IP "\fB\-r\fR, \fB\-\-no\-stop\-on\-upgrade\fR, \fB\-\-no\-restart\-on\-upgrade\fR" 4
+.IX Item "-r, --no-stop-on-upgrade, --no-restart-on-upgrade"
+Do not stop service on upgrade. This has the side\-effect of not
+restarting the service as a part of the upgrade.
+.Sp
+If you want to restart the service with minimal downtime, please use
+\&\fB\-\-restart\-after\-upgrade\fR (default in compat 10 or later).  If you want
+the service to be restarted but be stopped during the upgrade, then please
+use \fB\-\-no\-restart\-after\-upgrade\fR (note the "after\-upgrade").
+.Sp
+Note that the \fB\-\-no\-restart\-on\-upgrade\fR alias is deprecated and will
+be removed in compat 14.  This is to avoid confusion with the
+\&\fB\-\-no\-restart\-after\-upgrade\fR option.
+.IP \fB\-\-no\-start\fR 4
+.IX Item "--no-start"
+Do not start the unit file after upgrades and after initial installation (the
+latter is only relevant for services without a corresponding init script).
+.Sp
+\&\fBNote\fR that this option does not affect whether the services are

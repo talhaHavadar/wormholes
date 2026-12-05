@@ -1,8 +1,14 @@
 # shellcheck shell=sh   # fragment: assembled and run via `sh -c` (see source.go)
 step_lintian_binary() {
-	if [ -z "$ppa" ]; then
+	if [ -z "$binaries" ]; then
 		status skipped
-		summary "no ppa argument — pass ppa=owner/name to lint prebuilt binaries"
+		summary "no binaries argument. Pass binaries=ppa:owner/name or binaries=archive to lint built packages"
+		return 0
+	fi
+	_debs=$(ls -1 -- "$ISPKG_PAR_ROOT"/binaries/debs/*.deb 2>/dev/null) || _debs=
+	if [ -z "$_debs" ]; then
+		status skipped
+		summary "no .deb files were fetched, see binaries_fetch"
 		return 0
 	fi
 	have lintian || {
@@ -10,58 +16,11 @@ step_lintian_binary() {
 		summary "lintian not installed"
 		return 1
 	}
-	have pull-ppa-debs || {
-		status fail
-		summary "pull-ppa-debs not installed (ubuntu-dev-tools)"
-		return 1
-	}
-	pkg=$(dpkg-parsechangelog -S Source 2>/dev/null) || {
-		status fail
-		summary "dpkg-parsechangelog failed"
-		return 1
-	}
-	series=$(dpkg-parsechangelog -S Distribution 2>/dev/null)
-	series=${series%%-*}
-	art=$(mktemp -d)
-	register_cleanup "$art"
-	(cd "$art" && pull-ppa-debs --ppa "${ppa#ppa:}" "$pkg" "$series") ||
-		{
-			status fail
-			summary "pull-ppa-debs failed for $pkg/$series from $ppa"
-			return 1
-		}
-	debs=$(ls -1 -- "$art"/*.deb 2>/dev/null)
-	if [ -z "$debs" ]; then
-		status warn
-		summary "no .deb pulled from $ppa for $pkg/$series (not built yet?)"
-		return 0
-	fi
+	case $binaries in
+	ppa:*) profile="--profile ubuntu" ;;
+	*) profile="--profile debian" ;;
+	esac
 
-	profile=""
-	if have ubuntu-distro-info; then
-		if ubuntu-distro-info --series="$series" >/dev/null 2>&1; then
-			profile="--profile ubuntu"
-		elif debian-distro-info --series="$series" >/dev/null 2>&1; then
-			profile="--profile debian"
-		fi
-	else
-		hint "missing ubuntu-distro-info defaulting to empty profile for lintian call"
-	fi
-
-	echo "=== lintian $profile -EviIL +pedantic ==="
-	rc=0
-	# shellcheck disable=SC2086 # intentional because we want smarter profile handling for lintian
-	lintian $profile -EviIL +pedantic $debs || rc=$?
-
-	if [ "$rc" -eq 1 ]; then
-		status fail
-		summary "lintian failed (exit $rc)"
-		return "$rc"
-	elif [ "$rc" -ge 2 ]; then
-		status warn
-		summary "lintian reported tags on binary packages"
-		return 0
-	fi
-	status ok
-	summary "binary lintian clean"
+	# shellcheck disable=SC2086  # $debs is a newline-separated path list
+	run_lintian "binary packages" $profile $_debs
 }

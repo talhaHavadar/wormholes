@@ -1,0 +1,10 @@
+rocr-runtime | 5.2.3-3           | oldstable          | source
+rocr-runtime | 6.4.3+dfsg-5      | testing            | source
+rocr-runtime | 6.4.3+dfsg-5      | unstable           | source
+rocr-runtime | 6.4.3+dfsg-5      | unstable-debug     | source
+rocr-runtime | 7.2.4+dfsg-1~exp1 | experimental       | source, amd64
+rocr-runtime | 7.2.4+dfsg-1~exp1 | experimental-debug | source
+rocr-runtime | 7.0.1-2           | trixie-security    | source
+rocr-runtime | 7.0.1-2           | trixie             | source
+rocr-runtime | 7.0.1-2           | unstable/non-free  | source
+rocr-runtime | 7.0.1-2           | trixie-backports   | amd64

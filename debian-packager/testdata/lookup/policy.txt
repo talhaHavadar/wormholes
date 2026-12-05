@@ -1,0 +1,117 @@
+Debian Policy Manual
+********************
+
+This manual describes the policy requirements for the Debian
+distribution. This includes the structure and contents of the Debian
+archive and several design issues of the operating system, as well as
+technical requirements that each package must satisfy to be included
+in the distribution.
+
+This is Debian Policy version 4.7.4.1, released on 2026-03-31.
+* 1. About this manual
+
+  * 1.1. Scope
+
+  * 1.2. New versions of this document
+
+  * 1.3. Authors and Maintainers
+  * 10.72. Version 2.1.1
+
+  * 10.73. Version 2.1.0
+
+* 11. License
+
+
+
+1. About this manual
+********************
+
+
+1.1. Scope
+==========
+
+This manual describes the policy requirements for the Debian
+distribution. This includes the structure and contents of the Debian
+archive and several design issues of the operating system, as well as
+technical requirements that each package must satisfy to be included
+in the distribution.
+
+This manual also describes Debian policy as it relates to creating
+Debian packages. It is not a tutorial on how to build packages, nor is
+
+2. The Debian Archive
+*********************
+
+The Debian system is maintained and distributed as a collection of
+2.3. Copyright considerations
+=============================
+
+Every package must be accompanied by a verbatim copy of its
+distribution license(s) in the file
+"/usr/share/doc/PACKAGE/copyright".
+
+The copyright information for files in a package must be copied
+verbatim into "/usr/share/doc/PACKAGE/copyright", when all of the
+following hold:
+
+1. the distribution license for those files requires that copyright
+   information be included in all copies and/or binary distributions;
+
+2. the files are shipped in the binary package, either in source or
+   compiled form; and
+
+3. the form in which the files are present in the binary package does
+   not include a plain text version of their copyright notices.
+
+Thus, the copyright information for files in the source package which
+are only part of its build process, such as autotools files, need not
+be included in "/usr/share/doc/PACKAGE/copyright", because those files
+do not get installed into the binary package.  Similarly, plain text
+files which include their own copyright information and are installed
+into the binary package unmodified need not have that copyright
+information copied into "/usr/share/doc/PACKAGE/copyright"
+
+However, the copyright notices for any files which are compiled into
+the object code shipped in the binary package must all be included in
+"/usr/share/doc/PACKAGE/copyright" when the license requires that
+copyright information be included in all copies and/or binary
+distributions, as most do.  [5]
+
+1. Introduction and scope of these appendices
+*********************************************
+
+These appendices, except the final three, are taken essentially
+verbatim from the now-deprecated Packaging Manual, version 3.2.1.0.
+They are the chapters which are likely to be of use to package
+maintainers and which have not already been included in the policy
+
+10. Upgrading checklist
+***********************
+
+
+10.1. About the checklist
+=========================
+
+The checklist below has been created to simplify the upgrading process
+of old packages. This list is not official or normative. It only
+provides an indication of what has changed and whether you are likely
+to need to make changes to your package in light of this. If you have
+doubts about a certain topic, if you need more details, or if you
+think some other package does not comply with policy, please refer to
+the Policy Manual itself.
+
+All of the changes from version 3.0.0 onwards indicate which section
+of the Policy Manual discusses the issue. The section numbering should
+still be accurate for changes back to the 2.5.0 release. Before that
+point, the sections listed here probably no longer correspond to
+sections in the modern Policy Manual.
+
+Here is how the check list works: Check which policy version your
+package was checked against last (indicated in the "Standards-Version"
+field of the source package). Then move upwards until the top and
+check which of the items on the list might concern your package. Note
+which sections of policy discuss this, and then check out the Policy
+Manual for details. Once you’ve made all necessary changes to match
+the current rules, update the value of "Standards-Version" to the
+current Policy Manual version.
+

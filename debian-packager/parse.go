@@ -166,26 +166,27 @@ func parseWatch(out string) (watchResult, error) {
 }
 
 type reviewStep struct {
-	Name      string `json:"name"`
-	Status    string `json:"status"` // ok | warn | fail | skipped
-	Exit      int    `json:"exit_code"`
-	Summary   string `json:"summary,omitempty"`
-	AgentHint string `json:"agent_hint,omitempty"`
-	LogTail   string `json:"log_tail,omitempty"`
+	Name        string   `json:"name"`
+	Status      string   `json:"status"` // ok | warn | fail | skipped
+	Exit        int      `json:"exit_code"`
+	Summary     string   `json:"summary,omitempty"`
+	AgentHint   string   `json:"agent_hint,omitempty"`
+	RelayToUser []string `json:"relay_to_user,omitempty"`
+	Seconds     int      `json:"seconds,omitempty"`
+	LogTail     string   `json:"log_tail,omitempty"`
 }
 
 var (
 	stepBeginRE   = regexp.MustCompile(`^ISPKG_STEP_BEGIN:\s+(\S+)\s*$`)
-	stepEndRE     = regexp.MustCompile(`^ISPKG_STEP_END:\s+(\S+)\s+exit=(-?\d+)\s*$`)
+	stepEndRE     = regexp.MustCompile(`^ISPKG_STEP_END:\s+(\S+)\s+exit=(-?\d+)(?:\s+secs=(\d+))?\s*$`)
 	stepStatusRE  = regexp.MustCompile(`^ISPKG_STEP_STATUS:\s+(\S+)\s*$`)
 	stepSummaryRE = regexp.MustCompile(`^ISPKG_STEP_SUMMARY:\s+(.*)$`)
 	stepHintRE    = regexp.MustCompile(`^ISPKG_STEP_HINT:\s+(.*)$`)
+	stepNotifyRE  = regexp.MustCompile(`^ISPKG_STEP_NOTIFY:\s+(.*)$`)
 )
 
 // Caps on per-step log capture, sized so a worst-case 20-step report fits
-// inside gRPC's default 4 MiB message limit with headroom. Hit when a step
-// dumps a lot (copyright_licensecheck on a big tree) or one long line (a
-// binary blob, a base64 chunk, a single grep match against a giant file).
+// inside gRPC's default 4 MiB message limit with headroom.
 const (
 	// maxStepLineBytes truncates any single line over this length, with a
 	// trailing "[line truncated, N bytes]" marker. Stops one runaway line
@@ -252,6 +253,9 @@ func parseReviewSteps(out string) []reviewStep {
 				continue
 			}
 			exit, _ := strconv.Atoi(m[2])
+			if m[3] != "" {
+				current.Seconds, _ = strconv.Atoi(m[3])
+			}
 			flush(exit)
 			continue
 		}
@@ -268,6 +272,10 @@ func parseReviewSteps(out string) []reviewStep {
 		}
 		if m := stepHintRE.FindStringSubmatch(line); m != nil {
 			current.AgentHint = strings.TrimSpace(m[1])
+			continue
+		}
+		if m := stepNotifyRE.FindStringSubmatch(line); m != nil {
+			current.RelayToUser = append(current.RelayToUser, strings.TrimSpace(m[1]))
 			continue
 		}
 		logLines = append(logLines, truncateLine(line, maxStepLineBytes))
@@ -427,6 +435,21 @@ func stepDigest(steps []reviewStep, status string) []string {
 			out = append(out, s.Name+": "+s.Summary)
 		} else {
 			out = append(out, s.Name)
+		}
+	}
+	return out
+}
+
+func relayMessages(steps []reviewStep) []string {
+	seen := map[string]bool{}
+	var out []string
+	for _, s := range steps {
+		for _, m := range s.RelayToUser {
+			line := s.Name + ": " + m
+			if !seen[line] {
+				seen[line] = true
+				out = append(out, line)
+			}
 		}
 	}
 	return out

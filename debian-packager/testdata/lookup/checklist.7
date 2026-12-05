@@ -1,0 +1,119 @@
+.IX Title "debhelper 7"
+.TH debhelper 7 2026-09-17 14.5 Debhelper
+.\" For nroff, turn off justification.  Always turn off hyphenation; it makes
+.\" way too many mistakes in technical documents.
+.if n .ad l
+.nh
+.SH NAME
+debhelper\-compat\-upgrade\-checklist \- Upgrade checklist for supported debhelper compat levels
+.SH SYNOPSIS
+.IX Header "SYNOPSIS"
+This document is an upgrade checklist of all the supported debhelper compat levels. It also
+lists all the supported debhelper compat levels.
+.PP
+The \fBdh_assistant compat\-upgrade\-checklist\fR command can provide a package specific upgrade
+checklist from compat 7 and up (requires \fBdebhelper/13.25\fR or later). Its main limitation
+is accuracy of its heuristics. Please review the documentation of \fBdh_assistant\fR\|(1) for
+details.
+.PP
+Information about how to declare the compat level is in "COMPATIBILITY LEVELS" in \fBdebhelper\fR\|(7).
+.PP
+If you are upgrading from a (now) obsolete compat level, then please refer to
+\&\fBdebhelper\-obsolete\-compat\fR\|(7).
+.SH DESCRIPTION
+.IX Header "DESCRIPTION"
+.SS "Upgrade checklist for supported compatibility levels"
+.IX Subsection "Upgrade checklist for supported compatibility levels"
+These are the available compatibility levels:
+.IP v15 4
+.IX Item "v15"
+This compatibility level is still open for development; use with caution.
+.Sp
+Changes from v14 are:
+.RS 4
+.IP \- 8
+The \fBsingle\-binary\fR add\-on for \fBdh\fR is no longer implicitly activated by
+source packages that have a single \fBPackage\fR stanza in \fIdebian/control\fR. If
+the package needs the short\-cuts for single\-binary packages, it must explicitly
+activate the \fBsingle\-binary\fR add\-in.
+.Sp
+This can be done via a \fBBuild\-Depends\fR on \fBdh\-sequence\-single\-binary\fR.
+.Sp
+Any \fB\-\-without single\-binary\fR passed to \fBdh\fR to avoid the warning in compat 14
+can now be removed to simplify \fIdebian/rules\fR without triggering the warning.
+.IP \- 8
+It is now an error to use package\-less versions of debhelper configuration files
+when there are 2 or more binary packages listed in \fIdebian/control\fR in
+most cases.  Legacy files should be renamed to \fIdebian/package.foo\fR
+(from \fIdebian/foo\fR) where \fIpackage\fR is the first binary package listed in
+\&\fIdebian/control\fR.
+.Sp
+The primary exception to this change are files such as \fIdebian/changelog\fR,
+\&\fIdebian/NEWS\fR, and \fIdebian/copyright\fR, where the same file is used for all
+packages by default.  These cases will remain unchanged.
+.IP \- 8
+It is now an error to use a packaging file without the package prefix for
+\&\fB\-\-name\fR even if the source package only produces one binary package. As example,
+if you had a \fIdebian/bar.service\fR with the following snippet in \fIdebian/rules\fR:
+.Sp
+.Vb 2
+\& override_dh_installsystemd:
+\&    dh_installsystemd \-p foo \-\-name bar
+.Ve
+.Sp
+Then you need to rename \fIdebian/bar.service\fR to \fIdebian/foo.bar.service\fR.
+.RE
+.RS 4
+.RE
+.IP v14 4
+.IX Item "v14"
+This is the recommended mode of operation.
+.Sp
+Changes from v13 are:
+.RS 4
+.IP \- 8
+The \fBdh_installmodules\fR tool will now install its
+configuration files under \fI/usr/lib/modprobe.d/package\fR
+.IP v12 4
+.IX Item "v12"
+Changes from v11 are:
+.RS 4
+.IP \- 8
+The \fBdh_makeshlibs\fR tool now generates shlibs files with versioned
+dependency by default.  This means that \fB\-VUpstream\-Version\fR
+(a.k.a. \fB\-V\fR) is now the default.
+.Sp
+If an unversioned dependency in the shlibs file is wanted, this can be
+.IP v11 4
+.IX Item "v11"
+This mode is discouraged.
+.Sp
+The compat 11 is discouraged for new packages as it suffers from
+feature interaction between dh_installinit and dh_installsystemd
+causing services to not run correctly in some cases.  Please consider
+using compatibility mode 10 or 12 instead.  More details about the
+issue are available in Debian#887904 and
+<https://lists.debian.org/debian\-release/2019/04/msg01442.html>.
+.Sp
+Changes from v10 are:
+.RS 4
+.IP \- 8
+\&\fBdh_installinit\fR no longer installs \fIservice\fR or \fItmpfile\fR files,
+nor generates maintainer scripts for those files.  Please use the new
+\&\fBdh_installsystemd\fR helper.
+.Sp
+This mode is deprecated.
+.RE
+.IP v7 4
+.IX Item "v7"
+This mode is deprecated.
+.Sp
+This is the lowest supported compatibility level.
+.Sp
+If you are upgrading from an earlier compatibility level, please
+review \fBdebhelper\-obsolete\-compat\fR\|(7).
+.SH "SEE ALSO"
+.IX Header "SEE ALSO"
+.IP \fBdebhelper\-obsolete\-compat\fR\|(7) 4
+.IX Item "debhelper-obsolete-compat"
+Upgrading from a (now) obsolete compatibility level? This document covers the

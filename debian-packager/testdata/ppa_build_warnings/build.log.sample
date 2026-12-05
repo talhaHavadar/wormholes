@@ -4,6 +4,11 @@ dpkg-buildpackage -us -uc -d
 dpkg-gencontrol: warning: Depends field of package clang-rocm: substitution variable ${dep:devlibs-objc} used, but is not defined
 dpkg-gencontrol: warning: Depends field of package clang-rocm: substitution variable ${dep:devlibs} used, but is not defined
 dpkg-gencontrol: warning: Depends field of package libclang-rocm-dev: substitution variable ${dep:devlibs} used, but is not defined
+dpkg-gencontrol: warning: Depends field of package clang-rocm: substitution variable ${misc:Depends} used, but is not defined
+dpkg-gencontrol: warning: Depends field of package libclang-rocm-dev: substitution variable ${misc:Depends} used, but is not defined
+dpkg-gencontrol: warning: Depends field of package clang-rocm: substitution variable ${shlibs:Depends} used, but is not defined
+dpkg-gencontrol: warning: Recommends field of package clang-rocm: substitution variable ${foo:Recommends} used, but is not defined
+dpkg-source: warning: extracting unsigned source package (/build/rocm-core_7.2.4.dsc)
 dpkg-shlibdeps: warning: debian/llvm-rocm-tools/usr/lib/rocm/llvm/bin/llvm-ctxprof-util contains an unresolvable reference to symbol LLVM_23.0@LLVM_23.0: it is probably a plugin
 dpkg-shlibdeps: warning: debian/llvm-rocm-runtime/usr/lib/rocm/llvm/bin/lli contains an unresolvable reference to symbol LLVM_23.0@LLVM_23.0: it is probably a plugin
 dpkg-shlibdeps: warning: package could avoid a useless dependency if debian/llvm-rocm-dev/usr/lib/rocm/llvm/lib/libRemarks.so.23.0rocm7.2.14~ was not linked against libgcc_s.so.1 (it uses none of the library's symbols)

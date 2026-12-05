@@ -40,13 +40,33 @@ step_watch() {
 		summary "uscan not installed (devscripts)"
 		return 1
 	}
-	rc=0
-	uscan --watchfile debian/watch --verbose --report --no-download || rc=$?
-	if [ "$rc" -ne 0 ]; then
+	if ! why=$(watch_unsafe_reasons); then
+		msg=$(watch_refusal_message "$why")
+		echo "$msg"
 		status fail
-		summary "uscan --report failed (exit $rc) — watch file broken or upstream unreachable (see output above)"
-		return "$rc"
+		summary "refused to run uscan: debian/watch has options that can execute code (see log_tail)"
+		notify "$msg"
+		return 1
 	fi
+	log=$(mktemp)
+	rc=0
+	uscan --watchfile debian/watch --verbose --report --no-download >"$log" 2>&1 || rc=$?
+	cat "$log"
+	newest=$(sed -n 's/^uscan info: Newest version of .* on remote site is \(.*\), local version is \(.*\)$/remote \1, local \2/p' "$log" | head -1)
+	if grep -qE '^uscan (die|error):' "$log" || [ -z "$newest" ]; then
+		rm -f "$log"
+		status fail
+		summary "uscan could not determine the upstream version (exit $rc): the watch file is broken or upstream is unreachable (see log_tail)"
+		return 1
+	fi
+	if grep -q 'Package is up to date' "$log"; then
+		rm -f "$log"
+		status ok
+		summary "debian/watch works and the package is up to date ($newest)"
+		return 0
+	fi
+	rm -f "$log"
 	status ok
-	summary "uscan watch report generated (see output above)"
+	summary "debian/watch works and a newer upstream release exists ($newest)"
+	hint "agent: a newer upstream release is information for the maintainer, not a review issue"
 }

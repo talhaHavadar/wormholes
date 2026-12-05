@@ -18,7 +18,8 @@ step_control_wrap_sort() {
 		status ok
 		summary "debian/ already matches wrap-and-sort"
 	else
-		status warn
-		summary "wrap-and-sort would change debian/ (diff above)"
+		status ok
+		summary "wrap-and-sort would reformat debian/ (diff above); style only"
+		hint "agent: not a review issue. Mention it only if the package already follows wrap-and-sort (for example, a gbp or CI config runs it)"
 	fi
 }
