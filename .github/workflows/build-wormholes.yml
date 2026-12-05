@@ -188,6 +188,37 @@ jobs:
           sbom: true
           cache-from: type=gha,scope=${{ matrix.wormhole }}
           cache-to: type=gha,mode=max,scope=${{ matrix.wormhole }}
+  release:
+    if: github.ref_type == 'tag'
+    needs: [discover, build]
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      TAG: ${{ github.ref_name }}
+      VERSION: ${{ needs.discover.outputs.version }}
+      WORMHOLE: ${{ fromJSON(needs.discover.outputs.wormholes)[0] }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: ${{ fromJSON(needs.discover.outputs.wormholes)[0] }}/go.mod
+          cache-dependency-path: ${{ fromJSON(needs.discover.outputs.wormholes)[0] }}/go.sum
+      - name: Build tarballs
+        run: make dist WORMHOLE="$WORMHOLE" VERSION="$VERSION"
+      - name: Create or update release
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            args=(--title "$TAG" --verify-tag --generate-notes)
+            if [[ "$VERSION" == 0.* || "$VERSION" == *-* ]]; then
+              args+=(--prerelease)
+            fi
+            gh release create "$TAG" "${args[@]}"
+          fi
+          gh release upload "$TAG" dist/*.tar.gz dist/SHA256SUMS --clobber
   # Single required status check. Make THIS the required check in branch
   # protection (not the matrix `build` job): it passes when the build matrix
   # succeeded or was legitimately skipped (an empty matrix from a docs-only
