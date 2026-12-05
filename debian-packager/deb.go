@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"strings"
 
 	"github.com/talhaHavadar/interstellar/pkg/wormhole"
 )
@@ -20,9 +21,9 @@ type buildSourceInput struct {
 }
 
 type lintInput struct {
-	Source string `json:"source" jsonschema:"local path to the source tree on the builder, OR a git URL with an optional @<branch-or-tag>; used to build-and-lint, or (with ppa) to read the package name/series for the artifacts to pull"`
-	Depth  int    `json:"depth,omitempty" jsonschema:"git clone depth for a git source (0 = full history)"`
-	PPA    string `json:"ppa,omitempty" jsonschema:"optional Launchpad PPA (owner/name); when set, prebuilt source+binary artifacts are pulled from it and linted instead of building locally (requires ubuntu-dev-tools on the builder)"`
+	Source   string `json:"source" jsonschema:"local path to the source tree on the builder, OR a git URL with an optional @<branch-or-tag>; used to build-and-lint, or (with binaries) to read the package name, version and series of the binaries to fetch"`
+	Depth    int    `json:"depth,omitempty" jsonschema:"git clone depth for a git source (0 = full history)"`
+	Binaries string `json:"binaries,omitempty" jsonschema:"optional prebuilt binaries to lint instead of building locally: ppa:owner/name (Launchpad PPA, also lints its source files), archive (the Debian archive), salsa (the Salsa CI build of the checked-out commit), or local or local:<dist> (builds the binaries with sbuild on the builder, which adds the full build time). Empty builds the source package locally and lints it. Name and version come from debian/changelog"`
 }
 
 type checkWatchInput struct {
@@ -31,19 +32,14 @@ type checkWatchInput struct {
 }
 
 type buildResult struct {
-	Success   bool            `json:"success"`
-	ExitCode  int             `json:"exit_code"`
-	Changes   string          `json:"changes,omitempty"`
-	Artifacts []string        `json:"artifacts"`
-	Lintian   *lintianSummary `json:"lintian,omitempty"`
-	// BuildWarnings is the categorized warning analysis of the build log
-	// (the sbuild .build file for binary builds, the console capture for
-	// source builds): status ok/warn/skipped, a totals summary, and the full
-	// deduped report in LogTail. Same categories as review's
-	// ppa_build_warnings step.
-	BuildWarnings *reviewStep `json:"build_warnings,omitempty"`
-	Workspace     string      `json:"workspace,omitempty"` // git builds: the temp clone dir (removed on success, kept on failure)
-	LogTail       string      `json:"log_tail,omitempty"`
+	Success       bool            `json:"success"`
+	ExitCode      int             `json:"exit_code"`
+	Changes       string          `json:"changes,omitempty"`
+	Artifacts     []string        `json:"artifacts"`
+	Lintian       *lintianSummary `json:"lintian,omitempty"`
+	BuildWarnings *reviewStep     `json:"build_warnings,omitempty"`
+	Workspace     string          `json:"workspace,omitempty"` // git builds: the temp clone dir (removed on success, kept on failure)
+	LogTail       string          `json:"log_tail,omitempty"`
 }
 
 func buildBinaryPackage(ctx context.Context, call *wormhole.Call, in buildBinaryInput) (any, error) {
@@ -137,7 +133,7 @@ func buildSourcePackage(ctx context.Context, call *wormhole.Call, in buildSource
 }
 
 type lintResult struct {
-	Mode     string          `json:"mode"` // "source" (built locally) or "ppa" (pulled from Launchpad)
+	Mode     string          `json:"mode"` // "source" (built locally), "ppa" (from Launchpad), "archive" (from the Debian archive) or "salsa" (from Salsa CI) or "local" (built with sbuild)
 	ExitCode int             `json:"exit_code"`
 	Summary  *lintianSummary `json:"summary,omitempty"`
 	Warnings []string        `json:"warnings,omitempty"`
@@ -148,6 +144,9 @@ func lint(ctx context.Context, call *wormhole.Call, in lintInput) (any, error) {
 	if in.Source == "" {
 		return nil, fmt.Errorf("source is required")
 	}
+	if _, err := validateBinaries(in.Binaries); err != nil {
+		return nil, err
+	}
 	r, err := runnerFor(call, "builder")
 	if err != nil {
 		return nil, err
@@ -156,10 +155,15 @@ func lint(ctx context.Context, call *wormhole.Call, in lintInput) (any, error) {
 
 	mode := "source"
 	var toolArgs []string
-	if in.PPA != "" {
-		mode = "ppa"
-		toolArgs = append(toolArgs, in.PPA)
-		call.Logf("info", "linting %s artifacts from ppa %s", in.Source, in.PPA)
+	if in.Binaries != "" {
+		mode = in.Binaries
+		if strings.HasPrefix(mode, "ppa:") {
+			mode = "ppa"
+		} else if strings.HasPrefix(mode, "local") {
+			mode = "local"
+		}
+		toolArgs = append(toolArgs, in.Binaries)
+		call.Logf("info", "linting %s binaries from %s", in.Source, in.Binaries)
 	} else {
 		call.Logf("info", "building and linting source package from %s", in.Source)
 	}

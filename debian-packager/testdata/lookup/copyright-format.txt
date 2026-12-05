@@ -1,0 +1,67 @@
+
+                6.6. Comment
+
+                6.7. License
+
+                6.8. Copyright
+
+                6.9. Files
+
+   7. License specification
+
+
+6. Fields
+
+   The following fields are defined for use in debian/copyright.
+
+  6.1. Format
+
+   Single-line: URI of the format specification. The field that should be
+   used for the current version of this document is:
+
+  6.8. Copyright
+
+   Formatted text, no synopsis: one or more free-form copyright statements.
+   Any formatting is permitted; see the examples below for some ideas for how
+   to structure the field to make it easier to read. In the header stanza,
+   this field gives the copyright information for the package as a whole,
+   which may be different or simplified from a combination of all the
+   per-file copyright information. In the Files stanzas, it gives the
+   copyright information that applies to the files matched by the Files
+   pattern. If a work has no copyright holder (i.e., it is in the public
+   domain), that information should be recorded here.
+
+   The Copyright field collects all relevant copyright notices for the files
+   of this stanza. Not all copyright notices may apply to every individual
+   file, and years of publication for one copyright holder may be gathered
+   together. For example, if file A has:
+
+ Copyright 2008 John Smith
+ Copyright 2009 Angela Watts
+
+   and file B has:
+
+ Copyright 2010 Angela Watts
+
+   a single stanza may still be used for both files. The Copyright field for
+   that stanza would contain:
+
+ Copyright 2008 John Smith
+ Copyright 2009, 2010 Angela Watts
+
+   The Copyright field may contain the original copyright statement copied
+   exactly (including the word “Copyright”), or it may shorten the text or
+   merge it with other copyright statements as described above, as long as it
+   does not sacrifice information. Examples in this specification use both
+   forms.
+
+  6.9. Files
+
+   Whitespace-separated list: list of patterns indicating files covered by
+   the license and copyright specified in this stanza.
+
+   Filename patterns in the Files field are specified using a simplified
+   shell glob syntax. Patterns are separated by whitespace.
+
+     * Only the wildcards * and ? apply; the former matches any number of
+       characters (including none), the latter a single character. Both match

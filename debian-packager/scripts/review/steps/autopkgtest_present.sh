@@ -5,10 +5,17 @@ step_autopkgtest_present() {
 		lines=$(wc -l <debian/tests/control)
 		status ok
 		summary "debian/tests/control exists ($lines lines)"
-		hint "agent: read debian/tests/control and the test scripts under debian/tests/ — verify the tests make sense, exercise representative functionality, and are correctly wired (Tests:, Test-Command:, Depends:, Restrictions:)"
-	else
-		status warn
-		summary "no debian/tests/control — autopkgtest missing (mandatory for new packages)"
-		hint "agent: propose a minimal debian/tests/control exercising the package's main entry points"
+		hint "agent: read debian/tests/control and the scripts under debian/tests/ and check the tests exercise real functionality and are wired correctly (Tests:, Test-Command:, Depends:, Restrictions:). autopkgtest splits Tests/Restrictions/Features on commas and/or whitespace, so trailing commas are fine; do not judge it by Policy's old copy of the spec"
+		return 0
 	fi
+	autodep8=$(grep -iE '^Testsuite:.*autopkgtest-pkg-' debian/control 2>/dev/null || true)
+	if [ -n "$autodep8" ]; then
+		echo "$autodep8"
+		status ok
+		summary "no debian/tests/control, but autodep8 generates tests ($autodep8)"
+		return 0
+	fi
+	status warn
+	summary "no autopkgtest (no debian/tests/control, no autodep8 Testsuite). It is recommended, not required by Policy, so minor"
+	hint "agent: report as minor at most; propose an autodep8 Testsuite if one fits the package type, else a minimal debian/tests/control exercising its main entry points"
 }

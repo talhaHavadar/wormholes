@@ -1,0 +1,112 @@
+[
+ {
+  "id": 10781383,
+  "name": "build source",
+  "stage": "build",
+  "status": "success",
+  "failure_reason": null,
+  "duration": 169.429857,
+  "web_url": "https://salsa.debian.org/rocm-team/rocr-runtime/-/jobs/10781383",
+  "allow_failure": false,
+  "artifacts_expire_at": "2027-01-04T15:25:41.672Z"
+ },
+ {
+  "id": 10781382,
+  "name": "build",
+  "stage": "build",
+  "status": "success",
+  "failure_reason": null,
+  "duration": 488.301078,
+  "web_url": "https://salsa.debian.org/rocm-team/rocr-runtime/-/jobs/10781382",
+  "allow_failure": false,
+  "artifacts_expire_at": "2027-01-04T15:30:48.733Z"
+ },
+ {
+  "id": 10781381,
+  "name": "test-build-any",
+  "stage": "test",
+  "status": "success",
+  "failure_reason": null,
+  "duration": 487.900596,
+  "web_url": "https://salsa.debian.org/rocm-team/rocr-runtime/-/jobs/10781381",
+  "allow_failure": false,
+  "artifacts_expire_at": "2027-01-04T15:30:47.504Z"
+ },
+ {
+  "id": 10781247,
+  "name": "piuparts",
+  "stage": "test",
+  "status": "success",
+  "failure_reason": null,
+  "duration": 92.856432,
+  "web_url": "https://salsa.debian.org/rocm-team/rocr-runtime/-/jobs/10781247",
+  "allow_failure": false,
+  "artifacts_expire_at": "2027-01-04T15:33:36.119Z"
+ },
+ {
+  "id": 10781246,
+  "name": "debrebuild",
+  "stage": "test",
+  "status": "success",
+  "failure_reason": null,
+  "duration": 483.352345,
+  "web_url": "https://salsa.debian.org/rocm-team/rocr-runtime/-/jobs/10781246",
+  "allow_failure": false,
+  "artifacts_expire_at": "2027-01-04T15:40:04.394Z"
+ },
+ {
+  "id": 10781245,
+  "name": "blhc",
+  "stage": "test",
+  "status": "success",
+  "failure_reason": null,
+  "duration": 23.826257,
+  "web_url": "https://salsa.debian.org/rocm-team/rocr-runtime/-/jobs/10781245",
+  "allow_failure": false,
+  "artifacts_expire_at": "2027-01-04T15:33:15.799Z"
+ },
+ {
+  "id": 10781244,
+  "name": "autopkgtest",
+  "stage": "test",
+  "status": "success",
+  "failure_reason": null,
+  "duration": 138.383566,
+  "web_url": "https://salsa.debian.org/rocm-team/rocr-runtime/-/jobs/10781244",
+  "allow_failure": false,
+  "artifacts_expire_at": "2027-01-04T15:35:10.209Z"
+ },
+ {
+  "id": 10781243,
+  "name": "test-uscan",
+  "stage": "test",
+  "status": "success",
+  "failure_reason": null,
+  "duration": 96.909329,
+  "web_url": "https://salsa.debian.org/rocm-team/rocr-runtime/-/jobs/10781243",
+  "allow_failure": false,
+  "artifacts_expire_at": null
+ },
+ {
+  "id": 10781242,
+  "name": "lintian",
+  "stage": "test",
+  "status": "success",
+  "failure_reason": null,
+  "duration": 50.897207,
+  "web_url": "https://salsa.debian.org/rocm-team/rocr-runtime/-/jobs/10781242",
+  "allow_failure": false,
+  "artifacts_expire_at": "2027-01-04T15:32:52.026Z"
+ },
+ {
+  "id": 10781241,
+  "name": "test-build-all",
+  "stage": "test",
+  "status": "success",
+  "failure_reason": null,
+  "duration": 31.669089,
+  "web_url": "https://salsa.debian.org/rocm-team/rocr-runtime/-/jobs/10781241",
+  "allow_failure": false,
+  "artifacts_expire_at": null
+ }
+]

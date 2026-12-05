@@ -1,0 +1,45 @@
+Source: openbor
+Binary: openbor, openbor-dbgsym
+Version: 4.0~b7533+dfsg.1-1
+Architectures: source, amd64
+Age: 3 weeks
+Last-Modified: 1794102591
+Queue: new
+Maintainer: Example Maintainer <maintainer@example.org>
+Changed-By: Example Maintainer <maintainer@example.org>
+Distribution: unstable
+Fingerprint: 0000000000000000000000000000000000000001
+Closes: #1110004
+Changes-File: openbor_4.0~b7533+dfsg.1-1_amd64.changes
+
+Source: python-peritheos
+Binary: python3-peritheos, python3-peritheos-dbgsym
+Version: 0.18.0+ds1-2
+Architectures: source, amd64
+Age: 2 weeks
+Last-Modified: 1795103415
+Queue: new
+Maintainer: Example Maintainer <maintainer@example.org>
+Changed-By: Example Maintainer <maintainer@example.org>
+Distribution: unstable
+Fingerprint: 0000000000000000000000000000000000000002
+Changes-File: python-peritheos_0.18.0+ds1-2_amd64.changes
+
+Source: ta-lib
+Binary: libta-lib1, libta-lib1-dbgsym, ta-lib-dev
+Version: 0.8.1-1
+Architectures: source, amd64
+Age: 2 weeks
+Last-Modified: 1795164314
+Queue: new
+Maintainer: Example Maintainer <maintainer@example.org>
+Changed-By: Example Maintainer <maintainer@example.org>
+Distribution: unstable
+Fingerprint: 0000000000000000000000000000000000000003
+Changes-File: ta-lib_0.8.1-1_amd64.changes
+
+Source: mfem
+Binary: libmfem-dev, libmfem4.10, libmfem4.10-dbgsym
+Version: 4.10+ds-1
+Architectures: source, arm64
+Age: 1 week

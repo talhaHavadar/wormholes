@@ -71,31 +71,43 @@ step_debhelper_compat() {
 	echo "highest stable compat level:        $highest"
 	[ -n "$lowest_ok" ] && echo "lowest non-deprecated compat level:  $lowest_ok"
 
-	# Deprecated compat is the strictest case — worth a hard fail so it lands
-	# in the report's failed_steps digest.
-	if [ -n "$lowest_ok" ] && [ "$active" -lt "$lowest_ok" ] 2>/dev/null; then
-		status fail
-		summary "compat $active is deprecated (lowest non-deprecated: $lowest_ok, highest stable: $highest)"
-		hint "agent: run 'dh_assistant compat-upgrade-checklist --target-compat $highest' inside the source tree for a filtered per-item upgrade checklist"
-		return 1
-	fi
+	# Verdicts follow debhelper's own classification, not "newest is best":
+	# the level is the maintainer's choice (some keep an older one so the
+	# package still builds on an older release), so any level debhelper
+	# supports and neither deprecates nor discourages is ok. debhelper(7)
+	# discourages 11 and points at 10 or 12 instead; dh_assistant does not
+	# report that, hence the list here.
+	discouraged=" 11 "
 
-	if [ "$active" -eq "$highest" ] 2>/dev/null; then
-		status ok
-		summary "compat $active matches highest stable level"
+	if [ -n "$lowest_ok" ] && [ "$active" -lt "$lowest_ok" ] 2>/dev/null; then
+		status warn
+		summary "compat $active is deprecated by debhelper (lowest non-deprecated: $lowest_ok), a minor issue"
+		hint "agent: report as minor, not blocking. 'dh_assistant compat-upgrade-checklist --target-compat $lowest_ok' (or a higher supported level) inside the source tree lists what changes"
 		return 0
 	fi
 
 	if [ "$active" -gt "$highest" ] 2>/dev/null; then
 		status warn
-		summary "compat $active is above highest stable ($highest) — experimental level"
-		hint "agent: confirm the experimental compat level is intentional; behaviour may still change"
+		summary "compat $active is above highest stable ($highest). It is an experimental level whose behaviour may still change"
+		hint "agent: ask the maintainer whether the experimental compat level is intentional"
 		return 0
 	fi
 
-	# active < highest — the common upgrade opportunity.
-	status warn
-	summary "compat $active is behind highest stable ($highest)"
-	hint "agent: run 'dh_assistant compat-upgrade-checklist --target-compat $highest' inside the source tree for a filtered per-item upgrade checklist"
+	case "$discouraged" in
+	*" $active "*)
+		status warn
+		summary "compat $active is discouraged by debhelper(7), which suggests 10 or 12 instead. Minor"
+		hint "agent: report as minor, not blocking"
+		return 0
+		;;
+	esac
+
+	status ok
+	if [ "$active" -eq "$highest" ] 2>/dev/null; then
+		summary "compat $active matches highest stable level"
+	else
+		summary "compat $active is supported and not deprecated (highest stable: $highest), so it is not an issue"
+		hint "agent: do not report the level or ask to raise it; judge the packaging by what debhelper does at compat $active (an older level is not missing what only a newer one adds)"
+	fi
 	return 0
 }

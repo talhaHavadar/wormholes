@@ -50,7 +50,7 @@ func main() {
 	})
 	wormhole.AddTool(w, wormhole.Tool[lintInput]{
 		Name:          "lint",
-		Description:   "Build a package from source and run lintian on it, or (with a ppa) pull and lint its prebuilt Launchpad artifacts.",
+		Description:   "Build a package from source and run lintian on it, or (with binaries=ppa:owner/name, binaries=archive, binaries=salsa or binaries=local) fetch its prebuilt binaries and lint those.",
 		Capabilities:  []wormhole.Capability{wormhole.CapExecScoped, wormhole.CapNetwork},
 		RequiresPorts: []string{"builder"},
 		Handler:       lint,
@@ -64,10 +64,31 @@ func main() {
 	})
 	wormhole.AddTool(w, wormhole.Tool[reviewInput]{
 		Name:          "review",
-		Description:   "Run the Debian package review checklist on a source tree (watch, lintian, copyright, DEP-3 patch headers, debian/control hygiene, symbols, changelog, hardening, autopkgtest, upstream metadata, …) and return one report entry per step for the agent to evaluate.",
+		Description:   "Run the Debian package review checklist on a source tree and return one report entry per step for the agent to evaluate. Steps cover watch, lintian on the source and on prebuilt binaries (binaries=ppa:owner/name, binaries=archive, binaries=salsa or binaries=local), build-log warnings, Salsa CI job results, debian/copyright format and coverage, a prescan for prebuilt files and non-free licence wording, DEP-3 patch headers, debian/control, symbols, changelog, hardening, autopkgtest and upstream metadata. Pass every relay_to_user message to the user verbatim. Each step's agent_hint says how to grade its findings.",
 		Capabilities:  []wormhole.Capability{wormhole.CapExecScoped, wormhole.CapNetwork},
 		RequiresPorts: []string{"builder"},
 		Handler:       review,
+	})
+	wormhole.AddTool(w, wormhole.Tool[policyInput]{
+		Name:          "policy_lookup",
+		Description:   "Read Debian reference documents from the Debian archive's own text: Debian Policy, its upgrading checklist, the machine-readable copyright format, the FHS, the autopkgtest specification (from the autopkgtest package), the Perl and Menu sub-policies and the debconf specification. Read the Policy section before citing it in a finding, and give the section number. With no section or search it returns the table of contents (and the Policy version for doc=policy). With section it returns that section's text, or its subsection list when the text is long. With search it returns matching lines with their section numbers. The result's source says which package and version the text came from.",
+		Capabilities:  []wormhole.Capability{wormhole.CapExecScoped, wormhole.CapNetwork},
+		RequiresPorts: []string{"builder"},
+		Handler:       policyLookup,
+	})
+	wormhole.AddTool(w, wormhole.Tool[compatInput]{
+		Name:          "debhelper_at_compat",
+		Description:   "Answer what debhelper does at a given compat level, from the debhelper-compat-upgrade-checklist(7) man page: the status of each level (deprecated, discouraged, supported, recommended, experimental) and the changes per level, with applies=true for the changes already in effect at the level. Check this before reporting something debhelper may do itself at the package's compat level, such as a missing call or an unneeded override. With command it also returns the lines of that command's man page that mention compat levels. With search it returns only changes and lines containing the word.",
+		Capabilities:  []wormhole.Capability{wormhole.CapExecScoped, wormhole.CapNetwork},
+		RequiresPorts: []string{"builder"},
+		Handler:       debhelperAtCompat,
+	})
+	wormhole.AddTool(w, wormhole.Tool[packageInfoInput]{
+		Name:          "package_info",
+		Description:   "Look up package names in the Debian archive: versions in unstable and experimental with Source, Architecture, Depends, Provides and Multi-Arch, the providers of a virtual package, the rmadison rows for every suite, and whether the package is waiting in the NEW queue. Each package gets a status of in-archive, virtual, in-new or not-found. Use it to check that a dependency exists, can be satisfied, or is waiting in NEW before reporting it missing.",
+		Capabilities:  []wormhole.Capability{wormhole.CapExecScoped, wormhole.CapNetwork},
+		RequiresPorts: []string{"builder"},
+		Handler:       packageInfo,
 	})
 
 	w.Serve()

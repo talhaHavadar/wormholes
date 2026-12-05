@@ -47,7 +47,7 @@ if [ "$totals" = "$ISPKG_WARNINGS_NONE" ]; then
 else
 	status warn
 	summary "build warnings: $totals in the source build"
-	hint "agent: dpkg-source warnings usually mean the debian diff carries changes it should not (upstream file edits, modes, deletions) -- move them into debian/patches or clean the tree"
+	hint "agent: dpkg-source warnings usually mean the debian diff carries changes it should not (upstream file edits, modes, deletions) so move them into debian/patches or clean the tree"
 fi
 set -e
 echo "ISPKG_STEP_END: build_warnings exit=0"

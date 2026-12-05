@@ -7,7 +7,7 @@ step_control_libs_section() {
 	}
 	bad=$(awk '
         function check() {
-            if (pkg ~ /^lib/ && pkg !~ /-dev$/ && pkg !~ /-doc$/ \
+            if (pkg ~ /^lib/ && pkg ~ /[0-9](t64)?$/ \
                 && sect != "libs" && sect != "oldlibs" && sect != "")
                 print pkg ": Section=" sect " (expected libs)"
         }

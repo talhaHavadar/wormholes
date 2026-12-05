@@ -1,6 +1,6 @@
 # review/framework.sh — the Debian package review checklist: args, config,
 # and step infrastructure.
-# Source-prep args: <kind> <repo|path> <ref> <depth>. Tool args: [ppa].
+# Source-prep args: <kind> <repo|path> <ref> <depth>. Tool args: [binaries].
 #
 # The review tool body is assembled by Go (see assembleReviewBody) as:
 #   framework.sh + steps/<name>.sh (sorted) + runner.sh
@@ -15,8 +15,8 @@
 # shellcheck shell=sh   # fragment: assembled and run via `sh -c` (see source.go)
 acquire_source "$1" "$2" "$3" "$4"
 shift 4
-# shellcheck disable=SC2034  # read by the steps fragments (lintian_binary, ppa_build_warnings)
-ppa=${1:-}
+# shellcheck disable=SC2034  # read by the steps fragments (binaries_fetch, lintian_binary, build_warnings)
+binaries=${1:-}
 
 # Merge stderr into stdout so build/lint output appears inside the step block
 # it came from. The Go parser concatenates the captured stdout and stderr
@@ -41,12 +41,17 @@ exec 2>&1
 # shellcheck disable=SC2034  # read by runner.sh, assembled after the steps
 ENABLED_STEPS="
   watch
+  watch_consistency
   lintian_source
+  binaries_fetch
+  ci_jobs
   lintian_binary
-  ppa_build_warnings
-  copyright_licensecheck
+  build_warnings
+  copyright_format
   copyright_lrc
   copyright_holders
+  author_check
+  prescan
   patch_headers
   control_wrap_sort
   control_standards_version
@@ -60,7 +65,6 @@ ENABLED_STEPS="
   debhelper_compat
   autopkgtest_present
   news_debian
-  signed_tags
   dh_python
 "
 
@@ -88,6 +92,12 @@ fetch_orig_quiet() {
 		gbp export-orig && return 0
 		emit_warning "gbp export-orig produced no orig; falling back to uscan"
 	fi
+	if ! _why=$(watch_unsafe_reasons); then
+		_msg=$(watch_refusal_message "$_why")
+		echo "$_msg"
+		notify "$_msg"
+		return 1
+	fi
 	uscan --download-current-version
 }
 
@@ -108,12 +118,13 @@ run_step() {
 		}
 	fi
 	echo "ISPKG_STEP_BEGIN: $name"
+	t0=$(date +%s)
 	rc=0
 	set +e
 	"step_$name"
 	rc=$?
 	set -e
-	echo "ISPKG_STEP_END: $name exit=$rc"
+	echo "ISPKG_STEP_END: $name exit=$rc secs=$(($(date +%s) - t0))"
 }
 
 # ── parallel lane infrastructure ───────────────────────────────────────
@@ -140,12 +151,13 @@ run_step_buffered() {
 		[ -n "${ISPKG_SRCDIR:-}" ] && cd "$ISPKG_SRCDIR" 2>/dev/null || true
 		export TMPDIR="$ISPKG_PAR_ROOT"
 		echo "ISPKG_STEP_BEGIN: $_name"
+		_t0=$(date +%s)
 		_rc=0
 		set +e
 		"step_$_name"
 		_rc=$?
 		set -e
-		echo "ISPKG_STEP_END: $_name exit=$_rc"
+		echo "ISPKG_STEP_END: $_name exit=$_rc secs=$(($(date +%s) - _t0))"
 	) >"$_buf" 2>&1
 }
 

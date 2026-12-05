@@ -1,0 +1,39 @@
+Source: demo
+Section: libs
+Maintainer: A B <a@example.org>
+Build-Depends: debhelper-compat (= 13)
+
+# Package: commented-out
+Package: libdemo1
+Architecture: any
+Description: library
+ text
+
+Package: libdemo-dev
+Architecture: any
+Description: headers
+
+Package: demo-doc
+Architecture: all
+Description: docs
+
+Package: demo-x86
+Architecture: i386 kfreebsd-i386
+Description: x86 only
+
+Package: demo-linux
+Architecture: linux-any
+Description: linux only
+
+Package: demo-hurd
+Architecture: hurd-any
+Description: hurd only
+
+Package: demo-udeb
+Package-Type: udeb
+Architecture: any
+Description: installer
+
+Package: demo-amd64
+Architecture: amd64 arm64
+Description: two arches

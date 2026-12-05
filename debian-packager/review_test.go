@@ -74,7 +74,7 @@ func TestReviewResultJSONOrder(t *testing.T) {
 	b, err := json.Marshal(reviewResult{
 		OverallStatus: "fail",
 		FailedSteps:   []string{"watch: uscan failed"},
-		WarnedSteps:   []string{"signed_tags: no pgp verification"},
+		WarnedSteps:   []string{"watch_consistency: format: debian/watch is version 4, not 5"},
 		Steps:         []reviewStep{{Name: "watch", Status: "fail"}},
 	})
 	if err != nil {

@@ -16,7 +16,6 @@ step_patch_headers() {
 		m=
 		grep -qE '^(Description|Subject):' "$p" || m="$m Description"
 		grep -qE '^(Origin|Author|From):' "$p" || m="$m Origin/Author"
-		grep -qE '^Last-Update:' "$p" || m="$m Last-Update"
 		if [ -n "$m" ]; then
 			echo "$p: missing$m"
 			bad=$((bad + 1))

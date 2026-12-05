@@ -1,33 +1,39 @@
-# lint.sh — lint a package with lintian.
-# Source-prep args: <kind> <repo|path> <ref> <depth>. Tool args: [ppa].
-#   ppa set   → pull the prebuilt source + binary artifacts for this package
-#               from that Launchpad PPA (via ubuntu-dev-tools) and lint them.
-#   ppa unset → build the source package locally and lint it (source only;
-#               warns that there are no binaries to lint).
+# lint.sh: lint a package with lintian.
+# Source-prep args: <kind> <repo|path> <ref> <depth>. Tool args: [binaries].
+#   binaries set   -> fetch prebuilt binaries (ppa:owner/name, archive, salsa or local[:dist]) with
+#                     the prelude's fetch_binaries and lint them. A ppa also
+#                     brings the source files, which are linted too.
+#   binaries unset -> build the source package locally and lint it (source
+#                     only; warns that there are no binaries to lint).
 # shellcheck shell=sh   # fragment: assembled and run via `sh -c` (see source.go)
 acquire_source "$1" "$2" "$3" "$4"
 shift 4
-ppa=${1:-}
+binaries=${1:-}
 
-pkg=$(dpkg-parsechangelog -S Source)
-series=$(dpkg-parsechangelog -S Distribution)
-
-if [ -n "$ppa" ]; then
-	require_tool pull-ppa-source ubuntu-dev-tools
-	require_tool pull-ppa-debs ubuntu-dev-tools
-	ppa=${ppa#ppa:}
+if [ -n "$binaries" ]; then
 	art=$(mktemp -d)
 	register_cleanup "$art"
-	cd "$art" || exit 1
-	# --ppa takes <owner>/<name>; release is the changelog distribution.
-	pull-ppa-source --ppa "$ppa" "$pkg" "$series" ||
-		{
-			emit_error "pull-ppa-source failed for $pkg ($series) from ppa $ppa"
+	case $binaries in
+	local | local:*) fetch_orig ;;
+	esac
+	have_bins=1
+	if ! fetch_binaries "$binaries" "$art/debs" "" "$art/src"; then
+		have_bins=
+		if ! ls "$art"/src/*.dsc >/dev/null 2>&1; then
+			[ -z "$BIN_NOTIFY" ] || emit_warning "$BIN_NOTIFY"
+			emit_error "${BIN_REASON:-no binaries fetched from $binaries}"
 			exit 1
-		}
-	pull-ppa-debs --ppa "$ppa" "$pkg" "$series" ||
-		emit_warning "no binary packages pulled from ppa $ppa (built yet?); linting source only"
-	patterns='*.dsc *.deb *.ddeb'
+		fi
+		emit_warning "$BIN_REASON; linting source only"
+	fi
+	[ -z "$BIN_NOTE" ] || emit_warning "$BIN_NOTE"
+	if [ -n "$have_bins" ]; then
+		chg=$(dpkg-parsechangelog -S Version)
+		bad=$(debs_version_mismatches "$art/debs" "$chg") ||
+			emit_warning "fetched binaries are version $bad but the changelog is $chg; the lint results describe a different version"
+	fi
+	cd "$art" || exit 1
+	patterns='src/*.dsc debs/*.deb'
 else
 	fetch_orig
 	dpkg-buildpackage -S -us -uc -d || {
@@ -35,7 +41,7 @@ else
 		exit 1
 	}
 	cd ..
-	emit_warning "no binary packages to lint; linted the source package only (pass a ppa to lint built binaries)"
+	emit_warning "no binary packages to lint; linted the source package only (pass binaries=ppa:owner/name or binaries=archive to lint built binaries)"
 	patterns='*.dsc'
 fi
 

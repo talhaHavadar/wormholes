@@ -1,0 +1,29 @@
+Package: libhsa-runtime64-1
+Version: 6.4.3+dfsg-5
+Source: rocr-runtime
+Architecture: amd64
+
+Package: libhsa-runtime64-1
+Version: 7.2.4+dfsg-1~exp1+b1
+Source: rocr-runtime (7.2.4+dfsg-1~exp1)
+Architecture: amd64
+
+Package: libhsa-runtime64-1
+Version: 7.2.4+dfsg-1~exp1+b3
+Source: rocr-runtime (7.2.4+dfsg-1~exp1)
+Architecture: amd64
+
+Package: libhsa-runtime64-1
+Version: 7.2.4+dfsg-1~exp1+b10
+Source: rocr-runtime (7.2.4+dfsg-1~exp1)
+Architecture: amd64
+
+Package: libhsa-runtime64-1
+Version: 7.2.4+dfsg-1~exp1
+Architecture: amd64
+Source: other-source
+
+Package: libhsa-runtime64-1
+Version: 7.2.4+dfsg-1~exp1
+Source: rocr-runtime
+Architecture: amd64

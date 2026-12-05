@@ -1,0 +1,21 @@
+Package: hello
+Version: 2.10-5
+Source Version: 2.10-5
+Distribution: nosuchdist
+Machine Architecture: amd64
+Host Architecture: amd64
+Build Architecture: amd64
+Build Type: binary
+
+E: Chroot for distribution nosuchdist, architecture amd64 not found
+I: (?^:.*) matched nosuchdist -- adding extra arguments: --include=ca-certificates
+I: Creating new chroot tarball:
+mmdebstrap --variant=buildd --arch=amd64 --skip=output/mknod --format=tar nosuchdist /root/.cache/sbuild/nosuchdist-amd64.tar --include=ca-certificates
+I: running apt-get update...
+Err:2 http://deb.debian.org/debian nosuchdist Release
+  404  Not Found [IP: 151.101.130.132 80]
+E: The repository 'http://deb.debian.org/debian nosuchdist Release' does not have a Release file.
+E: mmdebstrap failed to run
+mmdebstrap failed
+E: auto-creating chroot failed
+E: Error creating chroot session: skipping hello

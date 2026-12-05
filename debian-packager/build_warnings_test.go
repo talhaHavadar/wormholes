@@ -8,12 +8,6 @@ import (
 	"testing"
 )
 
-// extractAwkProg pulls the ISPKG_WARNINGS_AWK='...' body out of
-// scripts/prelude.sh (the shared analyzer used by review.sh's
-// ppa_build_warnings step and build-binary.sh's build_warnings block).
-// The delimiters are the exact strings `ISPKG_WARNINGS_AWK='\n` and a
-// column-0 `\n'\n`. If the shape changes, this test fails loudly rather
-// than silently running the wrong program.
 func extractAwkProg(t *testing.T) string {
 	t.Helper()
 	b, err := os.ReadFile("scripts/prelude.sh")
@@ -54,12 +48,12 @@ func runAwk(t *testing.T, prog string, args ...string) string {
 // test. `mode=totals` prints one deterministic line summarising each bucket,
 // so we can string-compare exactly. The expected line encodes:
 //
-//	S=3        — 3 (var, pkg) substvar pairs after dedup
-//	P=2x1      — 2 total plugin-symbol matches, 1 unique symbol
-//	U=2        — 2 unique (path, lib) useless-dep pairs
-//	O=2        — 2 unique other-dpkg warning lines (a dup collapses)
-//	D=1        — 1 dh_* warning line
-//	C=1        — 1 CMake Warning header
+//	S=3        3 undefined custom substvar (var, pkg) pairs; relationship substvars are not counted
+//	P=2x1      2 total plugin-symbol matches, 1 unique symbol
+//	U=2        2 unique (path, lib) useless-dep pairs
+//	O=2        2 unique other-dpkg warning lines (a dup collapses)
+//	D=1        1 dh_* warning line
+//	C=1        1 CMake Warning header
 //
 // The fixture at testdata/ppa_build_warnings/build.log.sample is crafted
 // so each category has at least one hit AND at least one intentional
@@ -84,6 +78,10 @@ func TestBuildWarningsAwkCategories(t *testing.T) {
 	mustContain := []string{
 		// Section headers
 		"=== undefined substvars (3) ===",
+		"=== undefined relationship substvars, harmless (4) ===",
+		"${misc:Depends}",
+		"${shlibs:Depends}",
+		"${foo:Recommends}",
 		"=== shlibdeps: unresolvable plugin refs (2 total, 1 unique symbol) ===",
 		"=== shlibdeps: useless dependencies (2 unique) ===",
 		"=== other dpkg warnings (2 unique) ===",
@@ -128,6 +126,7 @@ func TestBuildWarningsAwkCategories(t *testing.T) {
 		"symbol foo not found",
 		"dh_installdocs: file /nonexistent",
 		"building rocm-core using existing",
+		"extracting unsigned source package",
 	}
 	for _, s := range mustNotContain {
 		if strings.Contains(got, s) {

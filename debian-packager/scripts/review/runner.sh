@@ -24,36 +24,51 @@ for s in $ENABLED_STEPS; do
 	esac
 done
 
-# ── lane scheduling ────────────────────────────────────────────────────
-# Steps split across three lanes to overlap the two slow, I/O-bound classes
-# with the source build:
-#
-#   NETWORK_LANE   isolated + network-bound (own mktemp; the only tree file
-#                  they read is debian/changelog). Safe for the whole review,
-#                  including alongside debuild — this is where a PPA review's
-#                  download time hides under the build.
-#   COPYRIGHT_LANE read-only scans of the source tree, run concurrently with
-#                  each other. Because they read the tree, they are joined
-#                  BEFORE the build lane, which mutates it (debuild -S runs
-#                  dh clean).
-#   BUILD_LANE     watch + lintian_source: fetch orig, build, lint. Mutates
-#                  the tree and ../ and stays strictly serial.
-#
-# Every other enabled step is a cheap grep/awk check; those run inline and
-# serial, before the build, since they read the tree too.
-NETWORK_LANE="lintian_binary ppa_build_warnings"
-COPYRIGHT_LANE="copyright_licensecheck copyright_lrc copyright_holders"
-BUILD_LANE="watch lintian_source"
+select_lanes() {
+	NETWORK_LANE="watch"
+	BINARIES_LANE="binaries_fetch ci_jobs lintian_binary build_warnings"
+	COPYRIGHT_LANE="copyright_lrc copyright_holders author_check prescan"
+	BUILD_LANE="lintian_source"
+	if is_snapshot_package; then
+		NETWORK_LANE=""
+		BUILD_LANE="watch lintian_source"
+	fi
+	case $binaries in
+	local | local:*)
+		BUILD_LANE="$BUILD_LANE binaries_fetch lintian_binary build_warnings"
+		BINARIES_LANE=""
+		;;
+	esac
+}
+select_lanes
 
 ISPKG_PAR_ROOT=$(mktemp -d)
 register_cleanup "$ISPKG_PAR_ROOT"
 
-# 1. launch the background lanes (active members only); both run while the
-#    inline checks and the build proceed.
+build_copy() {
+	_dst="$ISPKG_PAR_ROOT/build"
+	mkdir -p "$_dst" || return 1
+	_copy="$_dst/$(basename "$ISPKG_SRCDIR")"
+	cp -a --reflink=auto "$ISPKG_SRCDIR" "$_copy" 2>/dev/null ||
+		cp -a "$ISPKG_SRCDIR" "$_copy" || return 1
+	_src=$(dpkg-parsechangelog -S Source 2>/dev/null) || _src=
+	_ver=$(dpkg-parsechangelog -S Version 2>/dev/null) || _ver=
+	_ver=${_ver#*:}
+	_ver=${_ver%-*}
+	if [ -n "$_src" ] && [ -n "$_ver" ]; then
+		for _f in "$ISPKG_SRCDIR/../${_src}_${_ver}.orig"*; do
+			[ -f "$_f" ] && ln -s "$(cd "$(dirname "$_f")" && pwd)/$(basename "$_f")" "$_dst/"
+		done
+	fi
+	printf '%s\n' "$_copy"
+}
+
 network_pids=
 network_bufs=
 copyright_pids=
 copyright_bufs=
+build_pid=
+build_bufs=
 for s in $final; do
 	in_list "$s" "$NETWORK_LANE" || continue
 	buf="$ISPKG_PAR_ROOT/buf.$s"
@@ -69,30 +84,70 @@ for s in $final; do
 	copyright_bufs="$copyright_bufs $buf"
 done
 
-# 2. cheap read-only checks, inline and serial (must precede the build).
+binaries_pid=
+binaries_bufs=
+binaries_active=
+for s in $BINARIES_LANE; do
+	in_list "$s" "$final" && binaries_active="$binaries_active $s"
+done
+if [ -n "$binaries_active" ]; then
+	mkdir -p "$ISPKG_PAR_ROOT/binaries/debs" "$ISPKG_PAR_ROOT/binaries/logs"
+	for s in $binaries_active; do binaries_bufs="$binaries_bufs $ISPKG_PAR_ROOT/buf.$s"; done
+	(
+		for s in $binaries_active; do
+			run_step_buffered "$s" "$ISPKG_PAR_ROOT/buf.$s"
+		done
+	) &
+	binaries_pid=$!
+fi
+
+build_active=
+for s in $BUILD_LANE; do
+	in_list "$s" "$final" && build_active="$build_active $s"
+done
+build_inplace=
+if [ -n "$build_active" ]; then
+	if build_src=$(build_copy); then
+		for s in $build_active; do build_bufs="$build_bufs $ISPKG_PAR_ROOT/buf.$s"; done
+		(
+			cd "$build_src" || exit 1
+			ISPKG_SRCDIR=$build_src
+			for s in $build_active; do
+				run_step_buffered "$s" "$ISPKG_PAR_ROOT/buf.$s"
+			done
+		) &
+		build_pid=$!
+	else
+		emit_warning "review: could not copy the source tree for the build lane; running it in place after the read-only lanes"
+		build_inplace=1
+	fi
+fi
+
 for s in $final; do
-	in_list "$s" "$NETWORK_LANE $COPYRIGHT_LANE $BUILD_LANE" && continue
+	in_list "$s" "$NETWORK_LANE $BINARIES_LANE $COPYRIGHT_LANE $BUILD_LANE" && continue
 	run_step "$s"
 done
 
-# 3. join the tree-reading copyright lane before the build touches the tree,
-#    then emit its blocks.
 # shellcheck disable=SC2086  # intentional word-split of the pid/buffer lists
 par_wait $copyright_pids
 # shellcheck disable=SC2086
 par_flush $copyright_bufs
 
-# 4. build lane, inline and serial (mutates the tree + ../).
-for s in $BUILD_LANE; do
-	in_list "$s" "$final" || continue
-	run_step "$s"
-done
+if [ -n "$build_inplace" ]; then
+	# shellcheck disable=SC2086
+	par_wait $network_pids $binaries_pid
+	for s in $build_active; do run_step "$s"; done
+else
+	# shellcheck disable=SC2086
+	par_wait $build_pid
+	# shellcheck disable=SC2086
+	par_flush $build_bufs
+fi
 
-# 5. the network lane overlapped everything above; join and emit it last.
-# shellcheck disable=SC2086  # intentional word-split of the pid/buffer lists
-par_wait $network_pids
 # shellcheck disable=SC2086
-par_flush $network_bufs
+par_wait $network_pids $binaries_pid
+# shellcheck disable=SC2086
+par_flush $network_bufs $binaries_bufs
 
 # the runner completed; per-step pass/fail is conveyed in the step markers.
 _RESULT=ok
