@@ -4,7 +4,7 @@
 WORMHOLES := $(notdir $(patsubst %/go.mod,%,$(wildcard */go.mod)))
 BIN ?= bin
 
-.PHONY: all clean tidy list $(WORMHOLES)
+.PHONY: all clean tidy list dist $(WORMHOLES)
 
 all: $(WORMHOLES)
 
@@ -22,5 +22,10 @@ tidy:
 list:
 	@echo $(WORMHOLES)
 
+# Release tarballs and SHA256SUMS in dist/: make dist WORMHOLE=<name> VERSION=<semver>
+dist:
+	@test -n "$(WORMHOLE)" -a -n "$(VERSION)" || { echo "usage: make dist WORMHOLE=<name> VERSION=<semver>"; exit 1; }
+	scripts/dist.sh $(WORMHOLE) $(VERSION) dist
+
 clean:
-	rm -rf $(BIN)
+	rm -rf $(BIN) dist

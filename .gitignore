@@ -7,3 +7,4 @@
 # — the modules' go.mod still pins the published version for everyone else.
 go.work
 go.work.sum
+/dist/
