@@ -112,7 +112,7 @@ func TestLookupCommandKeepsArgsSeparate(t *testing.T) {
 	if len(c.Argv) != 6 || c.Argv[0] != "sh" || c.Argv[1] != "-c" || c.Argv[4] != "a" || c.Argv[5] != "b" || c.Dir != "" {
 		t.Fatalf("unexpected argv shape: %q", c.Argv[:2])
 	}
-	if strings.Contains(c.Argv[2], "acquire_source \"$1\"") {
+	if strings.Contains(lookupCommonScript+"\n"+pkginfoBody, "acquire_source \"$1\"") {
 		t.Error("lookup body must not acquire a source tree")
 	}
 	for name, body := range map[string]string{"policy": policyBody, "compat": compatBody, "pkginfo": pkginfoBody} {

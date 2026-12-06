@@ -1,10 +1,14 @@
 package main
 
 import (
+	"bytes"
+	"compress/gzip"
 	"embed"
+	"encoding/base64"
 	"regexp"
 	"strconv"
 	"strings"
+	"sync"
 
 	"github.com/talhaHavadar/interstellar/pkg/wormhole"
 )
@@ -121,7 +125,7 @@ func pipelineCommand(body, source string, depth int, toolArgs ...string) wormhol
 	} else {
 		dir = source
 	}
-	argv := []string{"sh", "-c", preludeScript + "\n" + body, "debian-packager", kind, repo, ref, strconv.Itoa(depth)}
+	argv := append(shellCommand(preludeScript+"\n"+body), kind, repo, ref, strconv.Itoa(depth))
 	argv = append(argv, toolArgs...)
 	return wormhole.Command{Argv: argv, Dir: dir}
 }
@@ -134,4 +138,45 @@ func parseWorkspace(out string) string {
 		return strings.TrimSpace(m[1])
 	}
 	return ""
+}
+
+// loaderScript decodes and evals the script held in $0. The kernel caps a
+// single argv string at MAX_ARG_STRLEN (131072 bytes), and the ssh wormhole
+// joins argv into one quoted remote command line, so the raw review script
+// (about 129 KB) fails with "Argument list too long". The compressed form has
+// no quote characters, and eval keeps the caller's stdin and the positional
+// parameters $1.. unchanged.
+const loaderScript = `eval "$(printf %s "$0" | base64 -d | gzip -dc)"`
+
+var (
+	encodedMu    sync.Mutex
+	encodedCache = map[string]string{}
+)
+
+func encodeScript(script string) string {
+	encodedMu.Lock()
+	defer encodedMu.Unlock()
+	if e, ok := encodedCache[script]; ok {
+		return e
+	}
+	var buf bytes.Buffer
+	zw, err := gzip.NewWriterLevel(&buf, gzip.BestCompression)
+	if err != nil {
+		panic(err)
+	}
+	if _, err := zw.Write([]byte(script)); err != nil {
+		panic(err)
+	}
+	if err := zw.Close(); err != nil {
+		panic(err)
+	}
+	e := base64.StdEncoding.EncodeToString(buf.Bytes())
+	encodedCache[script] = e
+	return e
+}
+
+// shellCommand returns the argv prefix that runs script with sh. The caller
+// appends the positional parameters $1...
+func shellCommand(script string) []string {
+	return []string{"sh", "-c", loaderScript, encodeScript(script)}
 }
