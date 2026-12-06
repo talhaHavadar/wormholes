@@ -43,7 +43,7 @@ var (
 )
 
 func lookupCommand(body string, args ...string) wormhole.Command {
-	argv := []string{"sh", "-c", preludeScript + "\n" + lookupCommonScript + "\n" + body, "debian-packager"}
+	argv := shellCommand(preludeScript + "\n" + lookupCommonScript + "\n" + body)
 	return wormhole.Command{Argv: append(argv, args...)}
 }
 

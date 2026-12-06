@@ -30,8 +30,8 @@ func TestPipelineCommandBinariesArg(t *testing.T) {
 		if got := cmd.Argv[len(cmd.Argv)-1]; got != spec {
 			t.Errorf("last argv for binaries=%q is %q", spec, got)
 		}
-		if len(cmd.Argv) != 9 {
-			t.Errorf("want 9 argv entries (sh -c script name kind repo ref depth binaries), got %d: %q", len(cmd.Argv), cmd.Argv)
+		if len(cmd.Argv) != 10 {
+			t.Errorf("want 10 argv entries (sh -c loader name script kind repo ref depth binaries), got %d: %q", len(cmd.Argv), cmd.Argv)
 		}
 	}
 }
