@@ -140,13 +140,14 @@ func parseWorkspace(out string) string {
 	return ""
 }
 
-// loaderScript decodes and evals the script held in $0. The kernel caps a
+// loaderScript decodes the script in $1 and evals it. The kernel caps a
 // single argv string at MAX_ARG_STRLEN (131072 bytes), and the ssh wormhole
 // joins argv into one quoted remote command line, so the raw review script
 // (about 129 KB) fails with "Argument list too long". The compressed form has
-// no quote characters, and eval keeps the caller's stdin and the positional
-// parameters $1.. unchanged.
-const loaderScript = `eval "$(printf %s "$0" | base64 -d | gzip -dc)"`
+// no quote characters. The blob is shifted off so $0 stays "debian-packager"
+// (dash prefixes shell errors with $0) and $1.. are the tool arguments; eval
+// keeps the caller's stdin.
+const loaderScript = `_ispkg_s=$(printf %s "$1" | base64 -d | gzip -dc) && [ -n "$_ispkg_s" ] || { echo "debian-packager: cannot decode the embedded script" >&2; exit 1; }; shift; eval "$_ispkg_s"`
 
 var (
 	encodedMu    sync.Mutex
@@ -178,5 +179,5 @@ func encodeScript(script string) string {
 // shellCommand returns the argv prefix that runs script with sh. The caller
 // appends the positional parameters $1...
 func shellCommand(script string) []string {
-	return []string{"sh", "-c", loaderScript, encodeScript(script)}
+	return []string{"sh", "-c", loaderScript, "debian-packager", encodeScript(script)}
 }

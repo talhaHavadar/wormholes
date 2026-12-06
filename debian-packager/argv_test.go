@@ -31,7 +31,7 @@ func TestArgvElementsStayBelowLimit(t *testing.T) {
 				t.Errorf("%s: argv[%d] is %d bytes, limit %d", name, i, len(a), limit)
 			}
 		}
-		t.Logf("%s: largest argv element %d bytes", name, len(build("x")[3]))
+		t.Logf("%s: largest argv element %d bytes", name, len(build("x")[4]))
 	}
 }
 
@@ -63,6 +63,30 @@ func TestLoaderKeepsStdin(t *testing.T) {
 	cmd.Stdin = strings.NewReader("hello")
 	out, err := cmd.Output()
 	if err != nil || string(out) != "hello" {
+		t.Fatalf("got %q, %v", out, err)
+	}
+}
+
+func TestLoaderErrorsCarryShortPrefix(t *testing.T) {
+	for _, tool := range []string{"sh", "base64", "gzip"} {
+		if _, err := exec.LookPath(tool); err != nil {
+			t.Skipf("%s not available", tool)
+		}
+	}
+	argv := shellCommand("nosuchcommand_ispkg")
+	out, _ := exec.Command(argv[0], argv[1:]...).CombinedOutput()
+	line := strings.TrimSpace(string(out))
+	if !strings.HasPrefix(line, "debian-packager:") || len(line) >= 200 {
+		t.Fatalf("error line %q (%d bytes)", line, len(line))
+	}
+}
+
+func TestLoaderRejectsBadBlob(t *testing.T) {
+	if _, err := exec.LookPath("gzip"); err != nil {
+		t.Skip("gzip not available")
+	}
+	out, err := exec.Command("sh", "-c", loaderScript, "debian-packager", "!!notbase64!!").CombinedOutput()
+	if err == nil || !strings.Contains(string(out), "debian-packager: cannot decode") {
 		t.Fatalf("got %q, %v", out, err)
 	}
 }

@@ -57,7 +57,7 @@ func TestPipelineCommandLocal(t *testing.T) {
 		t.Fatalf("local source should set Dir, got %q", cmd.Dir)
 	}
 	// sh -c <script> debian-packager <kind> <repo> <ref> <depth> <toolargs...>
-	want := []string{"sh", "-c", loaderScript, encodeScript(preludeScript + "\n" + buildBinaryBody), "local", "/home/me/pkg", "", "0", "unstable"}
+	want := []string{"sh", "-c", loaderScript, "debian-packager", encodeScript(preludeScript + "\n" + buildBinaryBody), "local", "/home/me/pkg", "", "0", "unstable"}
 	if len(cmd.Argv) != len(want) {
 		t.Fatalf("argv = %v", cmd.Argv)
 	}
@@ -73,10 +73,10 @@ func TestPipelineCommandGit(t *testing.T) {
 	if cmd.Dir != "" {
 		t.Fatalf("git source should not set Dir, got %q", cmd.Dir)
 	}
-	if cmd.Argv[3] != encodeScript(preludeScript+"\n"+buildBinaryBody) {
+	if cmd.Argv[4] != encodeScript(preludeScript+"\n"+buildBinaryBody) {
 		t.Fatalf("script is not prelude+body")
 	}
-	rest := cmd.Argv[4:]
+	rest := cmd.Argv[5:]
 	want := []string{"git", "https://github.com/x/repo.git", "main", "1", "trixie", "amd64"}
 	if len(rest) != len(want) {
 		t.Fatalf("args = %v", rest)
@@ -90,7 +90,7 @@ func TestPipelineCommandGit(t *testing.T) {
 
 func TestPipelineCommandGitNoRefNoDepth(t *testing.T) {
 	cmd := pipelineCommand(checkWatchBody, "git@github.com:x/repo.git", 0)
-	rest := cmd.Argv[3:] // debian-packager git <repo> <ref> <depth>
+	rest := cmd.Argv[4:] // blob git <repo> <ref> <depth>
 	if rest[1] != "git" || rest[2] != "git@github.com:x/repo.git" {
 		t.Fatalf("kind/repo wrong: %v", rest)
 	}
