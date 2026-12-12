@@ -4,7 +4,7 @@ go 1.27.4
 
 require (
 	github.com/talhaHavadar/interstellar v0.11.0
-	tailscale.com v1.106.4
+	tailscale.com v1.106.5
 )
 
 require (
